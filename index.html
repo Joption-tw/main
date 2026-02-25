@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歐大選擇權教室 - 隨堂測驗</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Firebase Modules -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        window.FirebaseOps = { 
+            initializeApp, getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken,
+            getFirestore, doc, getDoc, setDoc, collection, getDocs
+        };
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap');
+        
+        body { 
+            background-color: #f4f4f2; 
+            font-family: 'Noto Serif TC', serif; 
+            margin: 0; 
+            padding: 0; 
+            min-height: 100vh; 
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .certificate-outer {
+            padding: 0;
+            background: #ffffff;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.12);
+            border-radius: 2px;
+            width: 700px;
+            height: 990px;
+            margin: 0 auto;
+            position: relative;
+            box-sizing: border-box;
+            display: block;
+            flex-shrink: 0;
+        }
+        
+        .certificate-container {
+            background-color: #fdf8f1; 
+            background-image: 
+                repeating-linear-gradient(rgba(0,0,0,0.01) 0px, rgba(0,0,0,0.01) 1px, transparent 1px, transparent 3px),
+                repeating-linear-gradient(90deg, rgba(0,0,0,0.01) 0px, rgba(0,0,0,0.01) 1px, transparent 1px, transparent 3px);
+            border: 3.5px solid #a37b45;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .watermark-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg width='160' height='80' viewBox='0 0 160 80' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-family='Arial, sans-serif' font-weight='900' font-size='12' fill='%23a37b45' text-anchor='middle' dominant-baseline='middle' transform='rotate(-25 80 40)'%3EJOPTION%3C/text%3E%3C/svg%3E");
+            background-repeat: repeat;
+        }
+
+        .certificate-inner-border {
+            border: 1px solid #dcd0b9;
+            margin: 14px;
+            height: calc(100% - 28px);
+            position: relative;
+            z-index: 2;
+            box-sizing: border-box;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .no-wrap { white-space: nowrap; }
+
+        @media screen and (max-width: 768px) {
+            .certificate-preview-scroll {
+                width: 100%;
+                overflow-x: auto;
+                padding: 10px 0;
+                display: flex;
+                justify-content: flex-start;
+                -webkit-overflow-scrolling: touch;
+            }
+            .certificate-outer {
+                transform: scale(0.46); 
+                transform-origin: top left;
+                margin-left: calc(50vw - 161px); 
+                margin-bottom: -550px; 
+            }
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .btn-ghibli {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 99px;
+            font-family: 'Noto Serif TC', serif;
+        }
+        .btn-ghibli:active { transform: scale(0.95); }
+        
+        .saveable-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            user-select: auto !important;
+            -webkit-user-select: auto !important;
+            pointer-events: auto !important;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        const CONFIG = {
+            formActionUrl: "https://docs.google.com/forms/d/e/1FAIpQLSeoBO2Dumc6wTJ32dvoMhe-cfcaBh46DOWCb4EUl9XDPMvLmw/formResponse",
+            nameEntryId: "entry.763113619",
+            scoreEntryId: "entry.236333802",
+            emailEntryId: "emailAddress", 
+        };
+
+        // --- 穩定的 SVG 圖示元件 ---
+        const IconTrophy = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+        const IconLock = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+        const IconHome = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+        const IconDownload = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
+        const IconLoader = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`animate-spin ${className}`}><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>;
+        const IconX = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+        const IconArrowDown = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m6 9 6 6 6-6"/></svg>;
+        const IconArrowUp = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m18 15-6-6-6 6"/></svg>;
+        const IconLogOut = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>;
+
+        const Ch1Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>;
+        const Ch2Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const Ch3Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>;
+        const Ch4Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>;
+        const Ch5Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>;
+        const Ch6Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>;
+        const Ch7Icon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>;
+
+        function App() {
+            const [view, setView] = useState('auth'); 
+            const [isLoadingApp, setIsLoadingApp] = useState(true);
+            const [isLoadingProgress, setIsLoadingProgress] = useState(false);
+            const [user, setUser] = useState(null);
+            
+            const [playerName, setPlayerName] = useState('');
+            const [playerEmail, setPlayerEmail] = useState('');
+            const [chapterScores, setChapterScores] = useState({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 });
+            
+            const [currentChapterIndex, setCurrentChapterIndex] = useState(1);
+            const [currentQuestions, setCurrentQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [failedThisQuestion, setFailedThisQuestion] = useState(false);
+            const [quizFeedback, setQuizFeedback] = useState('');
+            const [feedbackKey, setFeedbackKey] = useState(0); 
+
+            const [authError, setAuthError] = useState('');
+            const [leaderboard, setLeaderboard] = useState([]);
+            const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
+            const [sortConfig, setSortConfig] = useState({ field: 'average', direction: 'desc' });
+            const [isSaving, setIsSaving] = useState(false);
+            const [savedImageUrl, setSavedImageUrl] = useState(null);
+
+            const formRef = useRef(null);
+            const certificateRef = useRef(null);
+
+            const CHAPTERS = [
+                { id: 1, title: "CH 1 選擇權入門", level: "Beginner", icon: <Ch1Icon /> },
+                { id: 2, title: "CH 2 基礎知識", level: "Basic", icon: <Ch2Icon /> },
+                { id: 3, title: "CH 3 權利金的秘密", level: "Strategy", icon: <Ch3Icon /> },
+                { id: 4, title: "CH 4 希臘字母實戰力", level: "Intermediate", icon: <Ch4Icon /> },
+                { id: 5, title: "CH 5 選擇權的九九乘法表", level: "Advanced", icon: <Ch5Icon /> },
+                { id: 6, title: "CH 6 常見問題集", level: "Expert", icon: <Ch6Icon /> },
+                { id: 7, title: "進階：Joption 量化交易", level: "Pro", icon: <Ch7Icon /> },
+            ];
+
+            const ALL_QUESTIONS = {
+                1: [
+                    { q: "關於選擇權，買方（Buy）與賣方（Sell）的風險敘述何者正確？", a: ["買方風險有限，賣方風險無限", "賣方風險有限，買方風險無限", "兩者風險皆為無限", "兩者風險皆為有限"], correct: 0 },
+                    { q: "當你預期未來行情會「大漲」，最適合的簡單策略是？", a: ["Buy Put", "Sell Call", "Buy Call", "Sell Put"], correct: 2 },
+                    { q: "買方付給賣方的費用稱為？", a: ["保證金", "期貨費", "權利金", "交易稅"], correct: 2 },
+                    { q: "看漲選擇權英文縮寫是？", a: ["PUT", "CALL", "STOP", "LIMIT"], correct: 1 },
+                    { q: "選擇權買方擁有什麼？", a: ["一種義務", "一種權利", "無任何權利", "一種股票"], correct: 1 },
+                ],
+                2: [
+                    { q: "台指選擇權中，所謂的「週選擇權」通常在每週幾進行結算？", a: ["週一", "週二", "週三", "週五"], correct: 2 },
+                    { q: "所謂的「價內(ITM)」Call，代表履約價與現價關係為何？", a: ["履約價 > 現價", "履約價 < 現價", "履約價 = 現價", "無關"], correct: 1 },
+                    { q: "賣方的主要獲利來源是？", a: ["賺取權利金", "賺取股利", "賺取價差", "免稅額"], correct: 0 },
+                    { q: "Sell Call 的最大獲利是？", a: ["無限", "權利金", "標的跌至0", "標的大漲"], correct: 1 },
+                    { q: "Sell Put 的損益平衡點計算公式？", a: ["履約價 + 權利金", "履約價 - 權利金", "現價 + 權利金", "現價 - 權利金"], correct: 1 }
+                ],
+                3: [
+                    { q: "關於「時間價值」流逝(Theta)，下列何者正確？", a: ["對買方有利", "對賣方有利", "對雙方都沒影響", "對行情判斷無關"], correct: 1 },
+                    { q: "隨著到期日接近，Theta 的流逝速度會？", a: ["變慢", "變快", "不變", "歸零"], correct: 1 },
+                    { q: "權利金由哪兩大部分組成？", a: ["內含價值 + 時間價值", "本金 + 利息", "保證金 + 交易稅", "現價 + 溢價"], correct: 0 },
+                ],
+                4: [
+                    { q: "Delta 用來衡量什麼對權利金的影響？", a: ["時間變化", "標的價格變化", "波動率變化", "利率變化"], correct: 1 },
+                    { q: "買入 Call 的 Delta 值通常介於？", a: ["-1 到 0", "0 到 1", "無限制", "-0.5 到 0.5"], correct: 1 },
+                ],
+                5: [
+                    { q: "「牛市價差」策略是怎麼組成的？", a: ["買低賣高 Call", "賣低買高 Call", "買低買高 Put", "賣低賣高 Put"], correct: 0 },
+                    { q: "歐大提到的「賣出勒式」策略優點是？", a: ["獲利無限", "容錯空間大", "風險為零", "勝率100%"], correct: 1 },
+                ],
+                6: [
+                    { q: "為什麼賣方需要「保證金」？", a: ["支付手續費", "確保履約能力", "買入股票用", "領取利息用"], correct: 1 },
+                    { q: "遇到跳空大跌時，哪種部位受損最嚴重？", a: ["Buy Put", "Sell Put", "Sell Call", "Buy Call"], correct: 1 },
+                ],
+                7: [
+                    { q: "量化交易的核心邏輯通常建立在？", a: ["個人直覺", "統計數據與期望值", "新聞分析", "跟單他人"], correct: 1 },
+                    { q: "自動化交易中，設定「停損點」的主要目的是？", a: ["減少獲利", "限制最大風險", "浪費保證金", "增加交易量"], correct: 1 },
+                ]
+            };
+
+            // Firebase 初始化
+            useEffect(() => {
+                if (typeof window.FirebaseOps === 'undefined') return;
+                const { initializeApp, getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } = window.FirebaseOps;
+                
+                let auth;
+                try {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                } catch (e) {
+                    console.error("Firebase Init Error", e);
+                    setIsLoadingApp(false);
+                    return;
+                }
+
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        try {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } catch (e) {
+                            await signInAnonymously(auth);
+                        }
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                
+                initAuth();
+
+                const unsubscribe = onAuthStateChanged(auth, (u) => {
+                    setUser(u);
+                    setIsLoadingApp(false);
+                });
+
+                return () => unsubscribe();
+            }, []);
+
+            // 登入與資料載入
+            const handleEmailLogin = async (e) => {
+                e.preventDefault();
+                if (!playerEmail.trim() || !playerEmail.includes('@')) {
+                    setAuthError("請輸入有效的電子信箱");
+                    return;
+                }
+                if (!playerName.trim()) {
+                    setAuthError("請輸入您的姓名");
+                    return;
+                }
+
+                setAuthError('');
+                setIsLoadingProgress(true);
+
+                const { getFirestore, doc, getDoc, setDoc } = window.FirebaseOps;
+                const db = getFirestore();
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'joption-quiz';
+                const safeEmail = playerEmail.toLowerCase().trim();
+
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'userProgress', safeEmail);
+                    const docSnap = await getDoc(docRef);
+
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        setChapterScores(data.scores || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 });
+                        setPlayerName(data.playerName || playerName);
+                    } else {
+                        const initialScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+                        await setDoc(docRef, {
+                            playerName: playerName,
+                            scores: initialScores,
+                            createdAt: Date.now(),
+                            updatedAt: Date.now()
+                        });
+                        setChapterScores(initialScores);
+                    }
+                    setView('home');
+                } catch (error) {
+                    setAuthError("連線異常，請稍後再試。");
+                } finally {
+                    setIsLoadingProgress(false);
+                }
+            };
+
+            const handleLogout = () => {
+                setPlayerEmail('');
+                setPlayerName('');
+                setChapterScores({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 });
+                setView('auth');
+            };
+
+            const startQuiz = (chapIdx) => {
+                if (chapIdx > 1 && (chapterScores[chapIdx - 1] || 0) < 80) {
+                    alert(`需先在第 ${chapIdx - 1} 章取得 80 分以上`);
+                    return;
+                }
+                
+                setCurrentChapterIndex(chapIdx);
+                const qBank = ALL_QUESTIONS[chapIdx] || ALL_QUESTIONS[1];
+                const numQuestions = Math.min(qBank.length, 10);
+                setCurrentQuestions([...qBank].sort(() => 0.5 - Math.random()).slice(0, numQuestions));
+                
+                setCurrentIndex(0); 
+                setScore(0); 
+                setFailedThisQuestion(false);
+                setView('quiz');
+            };
+
+            const handleAnswer = async (idx) => {
+                const isCorrect = idx === currentQuestions[currentIndex].correct;
+                
+                if (isCorrect) {
+                    setQuizFeedback('');
+                    const ptsPerQ = 100 / currentQuestions.length;
+                    const finalScoreForThisQuestion = failedThisQuestion ? 0 : ptsPerQ;
+                    const newScore = score + finalScoreForThisQuestion;
+                    setScore(newScore);
+
+                    if (currentIndex < currentQuestions.length - 1) {
+                        setCurrentIndex(currentIndex + 1);
+                        setFailedThisQuestion(false);
+                    } else {
+                        const finalRoundedScore = Math.round(newScore);
+                        setView('result');
+                        
+                        const newMaxScore = Math.max(chapterScores[currentChapterIndex] || 0, finalRoundedScore);
+                        const updatedScores = { ...chapterScores, [currentChapterIndex]: newMaxScore };
+                        setChapterScores(updatedScores);
+                        
+                        const { getFirestore, doc, setDoc } = window.FirebaseOps;
+                        const db = getFirestore();
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'joption-quiz';
+                        const safeEmail = playerEmail.toLowerCase().trim();
+                        try {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'userProgress', safeEmail), {
+                                playerName: playerName,
+                                scores: updatedScores,
+                                updatedAt: Date.now()
+                            }, { merge: true });
+                        } catch (e) {
+                            console.error("更新分數失敗", e);
+                        }
+
+                        setTimeout(() => { if (formRef.current) formRef.current.submit(); }, 800);
+                    }
+                } else {
+                    setQuizFeedback('答案錯誤，請再試一次！');
+                    setFeedbackKey(prev => prev + 1); 
+                    setFailedThisQuestion(true);
+                    if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(200);
+                }
+            };
+
+            const saveAsImage = async () => {
+                if (!certificateRef.current || isSaving) return;
+                setIsSaving(true);
+                try {
+                    window.scrollTo(0, 0);
+                    const canvas = await html2canvas(certificateRef.current, { scale: 3, useCORS: true, backgroundColor: "#fdf8f1" });
+                    setSavedImageUrl(canvas.toDataURL("image/png", 1.0));
+                } catch (err) { 
+                    alert("生成失敗，建議使用手機截圖功能儲存。"); 
+                } finally { 
+                    setIsSaving(false); 
+                }
+            };
+
+            const getRankInfo = (s) => {
+                if (s === 100) return { title: "權利金之神", icon: "🟣👑", color: "text-purple-600" };
+                if (s >= 80) return { title: "賣方操盤手", icon: "📊", color: "text-stone-800" };
+                if (s >= 60) return { title: "權利金學徒", icon: "💰", color: "text-orange-800" };
+                return { title: "選擇權小白", icon: "❓", color: "text-stone-400" };
+            };
+
+            // --- 全新詳細排行榜資料獲取 ---
+            const fetchDetailedLeaderboard = async () => {
+                setIsLoadingLeaderboard(true);
+                try {
+                    const { getFirestore, collection, getDocs } = window.FirebaseOps;
+                    const db = getFirestore();
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'joption-quiz';
+                    
+                    // 從 Firestore 獲取所有玩家的跨章節存檔
+                    const querySnapshot = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'userProgress'));
+                    const boardData = [];
+
+                    querySnapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const scores = data.scores || {};
+                        
+                        // 計算 7 章節平均分數
+                        let total = 0;
+                        for (let i = 1; i <= 7; i++) {
+                            total += (scores[i] || 0);
+                        }
+                        const average = Math.round(total / 7);
+
+                        boardData.push({
+                            name: data.playerName || '匿名玩家',
+                            scores: scores,
+                            average: average,
+                            timestamp: data.updatedAt || 0,
+                            date: new Date(data.updatedAt || Date.now()).toLocaleDateString('zh-TW')
+                        });
+                    });
+
+                    setLeaderboard(boardData);
+                } catch (e) {
+                    console.error("載入榜單失敗", e);
+                } finally {
+                    setIsLoadingLeaderboard(false);
+                }
+            };
+
+            const sortedLeaderboard = useMemo(() => {
+                const items = [...leaderboard];
+                items.sort((a, b) => {
+                    let valA = a[sortConfig.field];
+                    let valB = b[sortConfig.field];
+                    if (sortConfig.field === 'average' || sortConfig.field === 'timestamp') {
+                        return sortConfig.direction === 'desc' ? valB - valA : valA - valB;
+                    }
+                    return sortConfig.direction === 'desc' ? String(valB).localeCompare(String(valA)) : String(valA).localeCompare(String(valB));
+                });
+                return items;
+            }, [leaderboard, sortConfig]);
+
+            const handleSort = (field) => {
+                setSortConfig(prev => ({ field, direction: prev.field === field && prev.direction === 'desc' ? 'asc' : 'desc' }));
+            };
+
+            if (isLoadingApp) {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center bg-[#f4f4f2] gap-4">
+                        <IconLoader className="w-12 h-12 text-stone-300" />
+                        <p className="text-stone-400 font-bold tracking-widest animate-pulse">系統連線中...</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen p-4 flex flex-col items-center justify-center relative bg-[#f4f4f2]">
+                    <div style={{ display: 'none' }}>
+                        <iframe name="hidden_iframe"></iframe>
+                        <form ref={formRef} action={CONFIG.formActionUrl} method="POST" target="hidden_iframe">
+                            <input type="hidden" name={CONFIG.nameEntryId} value={playerName} />
+                            <input type="hidden" name={CONFIG.scoreEntryId} value={`${Math.round(score)} (Chap ${currentChapterIndex})`} />
+                            <input type="hidden" name={CONFIG.emailEntryId} value={playerEmail} />
+                        </form>
+                    </div>
+
+                    <div className="relative w-full max-w-lg z-10 py-4">
+                        
+                        {/* 登入 / 註冊 */}
+                        {view === 'auth' && (
+                            <div className="bg-white p-8 rounded-[40px] shadow-2xl border-4 border-white text-center fade-in">
+                                <img src="IP標籤.jpg" alt="Logo" className="w-20 h-20 mx-auto border-4 border-white shadow-lg rounded-2xl mb-6" onError={e=>e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=128'} />
+                                <h1 className="text-2xl font-black text-stone-900 font-serif mb-2">歐大選擇權教室</h1>
+                                <p className="text-stone-400 text-xs mb-8">請輸入您的專屬 Email 作為跨裝置存檔憑證</p>
+                                
+                                <form onSubmit={handleEmailLogin} className="space-y-4 text-left">
+                                    <input type="text" placeholder="您的姓名 (用於榜單與證書)" className="w-full px-6 py-4 rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700" value={playerName} onChange={e=>setPlayerName(e.target.value)} required />
+                                    <input type="email" placeholder="電子信箱 (存檔帳號)" className="w-full px-6 py-4 rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700" value={playerEmail} onChange={e=>setPlayerEmail(e.target.value)} required />
+                                    
+                                    {authError && <p className="text-red-500 text-xs text-center font-bold">{authError}</p>}
+                                    
+                                    <button type="submit" disabled={isLoadingProgress} className="w-full bg-stone-900 text-white font-bold py-5 rounded-[25px] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2">
+                                        {isLoadingProgress ? <IconLoader className="w-5 h-5" /> : '登入 / 載入進度'}
+                                    </button>
+                                </form>
+                                <p className="mt-6 text-stone-400 text-[10px] italic">只要使用相同的 Email 登入，即可在電腦與手機間無縫接軌您的挑戰進度。</p>
+                            </div>
+                        )}
+
+                        {/* 章節主畫面 */}
+                        {view === 'home' && (
+                            <div className="bg-white/90 backdrop-blur-md p-6 md:p-10 rounded-[40px] shadow-2xl border-4 border-white text-center fade-in">
+                                <div className="flex justify-between items-start mb-6 border-b border-stone-100 pb-4">
+                                    <div className="text-left">
+                                        <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest">挑戰者</p>
+                                        <h2 className="text-xl font-black text-stone-800">{playerName}</h2>
+                                        <p className="text-xs text-stone-400">{playerEmail}</p>
+                                    </div>
+                                    <button onClick={handleLogout} className="text-[10px] bg-stone-50 px-3 py-2 rounded-xl text-stone-400 hover:text-red-500 font-bold uppercase tracking-tighter transition-colors flex items-center gap-1">
+                                        <IconLogOut /> 切換帳號
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 scrollbar-hide mb-6">
+                                    {CHAPTERS.map((ch) => {
+                                        const bestScore = chapterScores[ch.id] || 0;
+                                        const isLocked = ch.id > 1 && (chapterScores[ch.id - 1] || 0) < 80;
+                                        
+                                        return (
+                                            <button key={ch.id} onClick={() => startQuiz(ch.id)} className={`w-full p-4 rounded-[25px] flex items-center justify-between transition-all border-2 ${isLocked ? 'bg-stone-50 border-stone-100 text-stone-300 opacity-60' : 'bg-white border-stone-50 hover:border-amber-200 shadow-sm'}`}>
+                                                <div className="flex items-center gap-4">
+                                                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isLocked ? 'bg-stone-100 text-stone-300' : 'bg-amber-50 text-amber-600'}`}>{ch.icon}</div>
+                                                    <div className="text-left">
+                                                        <div className={`font-black text-sm ${isLocked ? 'text-stone-400' : 'text-stone-800'}`}>{ch.title}</div>
+                                                        <div className="text-[10px] font-bold opacity-50 uppercase tracking-widest">{ch.level}</div>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    {isLocked ? (
+                                                        <div className="text-[10px] flex items-center gap-1 font-bold px-2 py-1 bg-stone-100 rounded-lg"><IconLock />鎖定</div>
+                                                    ) : (
+                                                        <span className={`text-xs font-black ${bestScore >= 80 ? 'text-green-600' : 'text-amber-600'}`}>
+                                                            {bestScore > 0 ? `${bestScore} 分` : '開始挑戰'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <button onClick={() => { setView('leaderboard'); fetchDetailedLeaderboard(); }} className="w-full text-stone-500 bg-stone-50 font-bold py-4 rounded-[20px] text-xs uppercase hover:bg-stone-100 transition-all flex items-center justify-center gap-2">
+                                    <IconTrophy /> 觀看即時總榜單
+                                </button>
+                            </div>
+                        )}
+
+                        {/* 測驗畫面 */}
+                        {view === 'quiz' && (
+                             <div className="bg-white p-8 rounded-[40px] shadow-xl border-4 border-white fade-in min-h-[500px] flex flex-col">
+                                 <div className="flex justify-between items-center mb-8 text-stone-400 font-bold text-[10px] tracking-widest uppercase">
+                                     <span>{CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</span>
+                                     <span>{currentIndex + 1} / {currentQuestions.length}</span>
+                                 </div>
+                                 <div className="w-full h-1.5 bg-stone-100 rounded-full mb-10 overflow-hidden">
+                                     <div className="h-full bg-amber-400 transition-all duration-500" style={{ width: `${((currentIndex + 1) / currentQuestions.length) * 100}%` }}></div>
+                                 </div>
+                                 <h2 className="text-xl font-black mb-8 text-stone-800 text-left flex-1 leading-relaxed">{currentQuestions[currentIndex]?.q}</h2>
+                                 
+                                 {quizFeedback && (
+                                    <div key={feedbackKey} className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-500 text-center font-bold text-sm shake">
+                                        {quizFeedback}
+                                    </div>
+                                 )}
+
+                                 <div className="space-y-3">
+                                     {currentQuestions[currentIndex]?.a.map((opt, i) => (
+                                         <button key={i} onClick={() => handleAnswer(i)} className="w-full text-left p-5 border-2 border-stone-50 hover:border-amber-400 hover:bg-amber-50/50 rounded-2xl flex items-center transition-all group">
+                                             <span className="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-stone-50 group-hover:bg-amber-100 rounded-lg mr-4 text-[10px] font-black">{String.fromCharCode(65 + i)}</span>
+                                             <span className="text-stone-700 font-bold text-sm">{opt}</span>
+                                         </button>
+                                     ))}
+                                 </div>
+                             </div>
+                        )}
+
+                        {/* 測驗結果與證書 */}
+                        {view === 'result' && (
+                             <div className="space-y-6 fade-in flex flex-col items-center">
+                                 <div className="certificate-preview-scroll">
+                                    <div className="certificate-outer" ref={certificateRef}>
+                                        <div className="certificate-container">
+                                            <div className="watermark-overlay"></div>
+                                            <div className="certificate-inner-border">
+                                                <div style={{ position: 'absolute', top: '50px', left: '60px' }}>
+                                                    <img src="IP標籤.jpg" alt="Logo" className="w-20 h-auto border border-stone-200 shadow-sm" onError={(e) => { e.target.onerror = null; e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=64'; }} />
+                                                </div>
+                                                <div style={{ marginTop: '40px' }} className="text-center">
+                                                    <h1 className="text-6xl font-black text-stone-800 tracking-[0.25em] no-wrap">結業證書</h1>
+                                                    <div style={{ marginTop: '75px' }}> 
+                                                        <p className="text-stone-400 text-2xl tracking-[0.4em] font-bold uppercase no-wrap">{CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ marginBottom: '60px', marginTop: '20px' }}>
+                                                    <p className="text-stone-50 text-3xl italic tracking-[0.2em] font-serif">茲證明</p>
+                                                </div>
+                                                <div style={{ marginBottom: '15px' }} className="w-full text-center">
+                                                    <h2 className="text-5xl font-black text-stone-900 no-wrap tracking-widest">{playerName}</h2>
+                                                </div>
+                                                <div style={{ marginBottom: '65px' }} className="flex items-center justify-center gap-36 w-full text-center">
+                                                    <div className="text-center">
+                                                        <span className="text-lg text-stone-300 font-bold block mb-3 uppercase tracking-[0.3em]">分數</span>
+                                                        <span className="text-8xl font-black text-amber-800">{Math.round(score)}</span>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <span className="text-lg text-stone-300 font-bold block mb-3 uppercase tracking-[0.3em]">授予階級</span>
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="text-6xl mb-4">{getRankInfo(score).icon}</span>
+                                                            <span className={`text-3xl font-black ${getRankInfo(score).color} no-wrap tracking-[0.2em]`}>{getRankInfo(score).title}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div style={{ position: 'absolute', bottom: '15px', left: '30px', right: '30px' }} className="flex justify-between items-end">
+                                                    <div className="text-left text-base text-stone-400 font-sans leading-relaxed uppercase tracking-tighter">
+                                                        DATE: {new Date().toLocaleDateString('zh-TW')}<br/>
+                                                        NO: JOPT-ID-C{currentChapterIndex}-{Math.floor(Date.now()/1000)}
+                                                    </div>
+                                                    <div className="relative flex items-center" style={{ transform: 'translate(-50px, -25px)' }}>
+                                                        <span className="text-stone-900 text-4xl font-black italic">院長 歐大</span>
+                                                        <div style={{ width: '110px', height: '110px', border: '5.5px solid rgba(220, 38, 38, 0.78)', borderRadius: '50%', position: 'absolute', top: '-55px', right: '-45px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'rotate(15deg)' }}>
+                                                            <div className="text-red-600/95 font-black text-[27px] leading-[1.05] text-center font-sans">歐大<br/>選擇權</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                 </div>
+                                 <div className="w-full max-w-lg space-y-3 px-2">
+                                     <button onClick={saveAsImage} disabled={isSaving} className="w-full bg-[#8baeb2] text-white py-4 rounded-[25px] font-black shadow-xl flex items-center justify-center gap-2">
+                                         {isSaving ? <IconLoader className="w-5 h-5 text-white" /> : <IconDownload />} 下載本章證書
+                                     </button>
+                                     <button onClick={()=>setView('home')} className="w-full bg-white text-stone-400 border-2 border-stone-100 py-4 rounded-[25px] font-bold">返回章節列表</button>
+                                 </div>
+                             </div>
+                        )}
+
+                        {/* 詳細排行榜 */}
+                        {view === 'leaderboard' && (
+                            <div className="bg-white/95 backdrop-blur-md p-5 rounded-[30px] max-h-[85vh] flex flex-col shadow-2xl border-4 border-white fade-in mx-auto max-w-md text-center">
+                                <div className="flex justify-between items-center mb-4 border-b border-stone-100 pb-4">
+                                    <h2 className="text-lg font-black text-stone-800 tracking-widest no-wrap font-serif">全區總榜單</h2>
+                                    <button onClick={() => setView('home')} className="p-2 bg-stone-50 rounded-xl text-stone-400 hover:text-stone-800 transition-colors"><IconHome /></button>
+                                </div>
+                                
+                                <div className="flex px-3 py-2 text-stone-400 text-[10px] font-bold border-b border-stone-100 mb-2 bg-stone-50/50 rounded-lg font-sans">
+                                    <div className="w-[40%] text-left flex items-center gap-1 cursor-pointer" onClick={() => handleSort('name')}>姓名 {sortConfig.field === 'name' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
+                                    <div className="w-[20%] text-center flex items-center justify-center gap-1 cursor-pointer" onClick={() => handleSort('average')}>平均 {sortConfig.field === 'average' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
+                                    <div className="w-[40%] text-right flex items-center justify-end gap-1 cursor-pointer" onClick={() => handleSort('timestamp')}>最後更新 {sortConfig.field === 'timestamp' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
+                                </div>
+                                
+                                <div className="overflow-y-auto flex-1 space-y-2 pr-1 scrollbar-hide text-left">
+                                    {isLoadingLeaderboard ? (
+                                        <div className="text-center py-20 text-stone-300 flex flex-col items-center gap-4"><IconLoader className="w-8 h-8 text-stone-300" /><p className="text-[10px] uppercase font-bold">全區數據讀取中...</p></div>
+                                    ) : sortedLeaderboard.length > 0 ? sortedLeaderboard.map((item, idx) => (
+                                        <div key={idx} className="flex flex-col p-3 bg-stone-50/50 rounded-[15px] hover:bg-white border border-transparent hover:border-amber-100 shadow-sm transition-all font-sans">
+                                            {/* 上半部：總覽 */}
+                                            <div className="flex items-center justify-between mb-3">
+                                                <div className="flex items-center gap-2 overflow-hidden w-[40%]">
+                                                    <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center font-black text-[10px] ${item.average >= 80 ? 'bg-amber-400 text-white' : 'bg-stone-200 text-stone-400'}`}>
+                                                        {sortConfig.field === 'average' && sortConfig.direction === 'desc' ? idx + 1 : '•'}
+                                                    </span>
+                                                    <div className="overflow-hidden">
+                                                        <div className="font-bold text-stone-800 text-xs truncate">{item.name}</div>
+                                                        <div className={`text-[8px] font-bold uppercase ${getRankInfo(item.average).color} truncate`}>{getRankInfo(item.average).title}</div>
+                                                    </div>
+                                                </div>
+                                                <div className="w-[20%] text-center"><span className="font-black text-stone-900 text-lg">{item.average}</span></div>
+                                                <div className="w-[40%] text-right text-[9px] text-stone-400 tabular-nums font-bold">{item.date}</div>
+                                            </div>
+                                            
+                                            {/* 下半部：各章節分數格 */}
+                                            <div className="grid grid-cols-7 gap-1 bg-stone-100/50 p-2 rounded-xl">
+                                                {[1, 2, 3, 4, 5, 6, 7].map(ch => (
+                                                    <div key={ch} className="text-center flex flex-col items-center justify-center">
+                                                        <span className="text-[7px] text-stone-400 font-bold mb-0.5">C{ch}</span>
+                                                        <span className={`text-[10px] font-black ${item.scores[ch] >= 80 ? 'text-green-600' : (item.scores[ch] > 0 ? 'text-amber-600' : 'text-stone-300')}`}>
+                                                            {item.scores[ch] || '-'}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )) : (
+                                        <div className="text-center py-20 text-stone-400 flex flex-col items-center gap-4"><IconTrophy /><p className="text-xs font-bold">目前尚無挑戰紀錄</p></div>
+                                    )}
+                                </div>
+                                <button onClick={() => setView('home')} className="mt-4 w-full bg-stone-900 text-white font-bold py-4 rounded-[20px] text-xs uppercase shadow-lg">返回選單</button>
+                            </div>
+                        )}
+
+                        {/* 下載證書提示窗 */}
+                        {savedImageUrl && (
+                            <div className="modal-backdrop" onClick={() => setSavedImageUrl(null)}>
+                                <div className="bg-white p-6 rounded-[40px] max-w-sm w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                                    <button onClick={() => setSavedImageUrl(null)} className="absolute -top-12 right-0 text-white flex items-center gap-1 font-bold">關閉 <IconX /></button>
+                                    <div className="text-center mb-4">
+                                        <p className="font-black text-amber-600 italic text-xl">🎉 證書生成成功！</p>
+                                        <p className="text-xs font-bold mt-1 text-stone-400">手機用戶請「長按下方圖片」儲存至手機相簿</p>
+                                    </div>
+                                    <div className="border-4 border-stone-50 rounded-[25px] overflow-hidden bg-white">
+                                        <img src={savedImageUrl} alt="Certificate" className="saveable-image" />
+                                    </div>
+                                    <button onClick={() => setSavedImageUrl(null)} className="mt-6 w-full py-4 bg-stone-900 text-white rounded-[25px] font-black">完成</button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

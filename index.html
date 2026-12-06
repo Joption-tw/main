@@ -9,17 +9,17 @@
     <!-- React & ReactDOM -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <!-- Babel for JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- htm (JSX alternative, 1KB) -->
+    <script src="https://unpkg.com/htm@3/dist/htm.js"></script>
     <!-- html2canvas -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    
+
     <!-- 🌟 Firebase Modules (專屬設定已載入) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        
+
         // 您專屬的 Firebase 設定
         const firebaseConfig = {
             apiKey: "AIzaSyCGt1XpGyvYCYqfyv2nijbdAyz1PmlLQMM",
@@ -42,23 +42,23 @@
             console.error("Firebase 初始化失敗:", error);
         }
     </script>
-    
+
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap');
         body { background-color: #f4f4f2; font-family: 'Noto Serif TC', serif; margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-        
+
         /* 證書相關樣式維持絕對尺寸以便截圖，透過 transform 處理預覽縮放 */
         .certificate-outer { padding: 0; background: #ffffff; box-shadow: 0 40px 100px rgba(0,0,0,0.12); border-radius: 2px; width: 700px; height: 990px; margin: 0 auto; position: relative; box-sizing: border-box; display: block; flex-shrink: 0; }
         .certificate-container { background-color: #fdf8f1; background-image: repeating-linear-gradient(rgba(0,0,0,0.01) 0px, rgba(0,0,0,0.01) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, rgba(0,0,0,0.01) 0px, rgba(0,0,0,0.01) 1px, transparent 1px, transparent 3px); border: 3.5px solid #a37b45; position: relative; overflow: hidden; width: 100%; height: 100%; box-sizing: border-box; }
         .watermark-overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg width='160' height='80' viewBox='0 0 160 80' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-family='Arial, sans-serif' font-weight='900' font-size='12' fill='%23a37b45' text-anchor='middle' dominant-baseline='middle' transform='rotate(-25 80 40)'%3EJOPTION%3C/text%3E%3C/svg%3E"); background-repeat: repeat; }
         .certificate-inner-border { border: 1px solid #dcd0b9; margin: 14px; height: calc(100% - 28px); position: relative; z-index: 2; box-sizing: border-box; padding: 0; display: flex; flex-direction: column; align-items: center; }
         .no-wrap { white-space: nowrap; }
-        
+
         /* 手機端證書預覽響應式處理 */
         .certificate-preview-scroll { width: 100%; display: flex; justify-content: center; overflow: hidden; }
-        @media screen and (max-width: 768px) { 
-            .certificate-preview-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; align-items: flex-start; } 
-            .certificate-outer { transform: scale(0.45); transform-origin: top center; margin-bottom: -544.5px; /* (990 - 990*0.45) */ } 
+        @media screen and (max-width: 768px) {
+            .certificate-preview-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; align-items: flex-start; }
+            .certificate-outer { transform: scale(0.45); transform-origin: top center; margin-bottom: -544.5px; /* (990 - 990*0.45) */ }
         }
 
         .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(8px); animation: fadeIn 0.3s ease-out; }
@@ -67,7 +67,7 @@
         .scrollbar-hide::-webkit-scrollbar { display: none; } .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
         @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
-        
+
         /* 玩家列表 hover 效果 */
         .player-row { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
         .player-row:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
@@ -76,34 +76,35 @@
 <body>
     <div id="root"></div>
 
-    <script type="text/babel">
+    <script type="module">
+        const html = htm.bind(React.createElement);
         const { useState, useEffect, useRef, useMemo } = React;
 
         // --- 穩定的 SVG 圖示元件 ---
-        const IconTrophy = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
-        const IconLock = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
-        const IconHome = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
-        const IconDownload = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
-        const IconLoader = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`animate-spin ${className}`}><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>;
-        const IconX = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
-        const IconArrowDown = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m6 9 6 6 6-6"/></svg>;
-        const IconArrowUp = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m18 15-6-6-6 6"/></svg>;
-        const IconLogOut = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1 md:mr-2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>;
-        const IconChevronLeft = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><path d="m15 18-6-6 6-6"/></svg>;
+        const IconTrophy = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+        const IconLock = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+        const IconHome = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+        const IconDownload = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`;
+        const IconLoader = ({ className }) => html`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${`animate-spin ${className}`}><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>`;
+        const IconX = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+        const IconArrowDown = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m6 9 6 6 6-6"/></svg>`;
+        const IconArrowUp = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline ml-1"><path d="m18 15-6-6-6 6"/></svg>`;
+        const IconLogOut = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1 md:mr-2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>`;
+        const IconChevronLeft = () => html`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline mr-1"><path d="m15 18-6-6 6-6"/></svg>`;
 
-        const Ch1Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>;
-        const Ch2Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
-        const Ch3Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>;
-        const Ch4Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>;
-        const Ch5Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>;
-        const Ch6Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>;
-        const Ch7Icon = () => <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>;
+        const Ch1Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>`;
+        const Ch2Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+        const Ch3Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`;
+        const Ch4Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>`;
+        const Ch5Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>`;
+        const Ch6Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`;
+        const Ch7Icon = () => html`<svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>`;
 
         // --- 雷達圖元件 ---
         const RadarChart = ({ scores }) => {
             const size = 300; // 稍微加大雷達圖基準尺寸以適應不同螢幕
             const center = size / 2;
-            const radius = size / 2 - 45; 
+            const radius = size / 2 - 45;
             const numAxes = 7;
             const angleStep = (Math.PI * 2) / numAxes;
 
@@ -116,7 +117,7 @@
                     const angle = i * angleStep - Math.PI / 2;
                     points.push(`${center + r * Math.cos(angle)},${center + r * Math.sin(angle)}`);
                 }
-                webLines.push(<polygon key={level} points={points.join(' ')} fill="none" stroke="#e5e7eb" strokeWidth="1" />);
+                webLines.push(html`<polygon key=${level} points=${points.join(' ')} fill="none" stroke="#e5e7eb" strokeWidth="1" />`);
             }
 
             // 軸線與標籤
@@ -126,17 +127,17 @@
                 const angle = i * angleStep - Math.PI / 2;
                 const x = center + radius * Math.cos(angle);
                 const y = center + radius * Math.sin(angle);
-                axesLines.push(<line key={`axis-${i}`} x1={center} y1={center} x2={x} y2={y} stroke="#e5e7eb" strokeWidth="1" />);
-                
+                axesLines.push(html`<line key=${`axis-${i}`} x1=${center} y1=${center} x2=${x} y2=${y} stroke="#e5e7eb" strokeWidth="1" />`);
+
                 // 標籤位置
                 const labelX = center + (radius + 35) * Math.cos(angle);
                 const labelY = center + (radius + 35) * Math.sin(angle);
-                
+
                 // 單行文字設計：CH1, CH2...
                 labels.push(
-                    <text key={`label-${i}`} x={labelX} y={labelY} textAnchor="middle" dominantBaseline="middle" className="font-sans font-black tracking-wider" fontSize="20" fill="#4f46e5">
-                        CH{i + 1}
-                    </text>
+                    html`<text key=${`label-${i}`} x=${labelX} y=${labelY} textAnchor="middle" dominantBaseline="middle" className="font-sans font-black tracking-wider" fontSize="20" fill="#4f46e5">
+                        CH${i + 1}
+                    </text>`
                 );
             }
 
@@ -153,44 +154,44 @@
                 const score = scores[ch] || 0;
                 const r = radius * (score / 100);
                 const angle = i * angleStep - Math.PI / 2;
-                return <circle key={`dot-${i}`} cx={center + r * Math.cos(angle)} cy={center + r * Math.sin(angle)} r="4" fill="#4f46e5" stroke="#ffffff" strokeWidth="2" />;
+                return html`<circle key=${`dot-${i}`} cx=${center + r * Math.cos(angle)} cy=${center + r * Math.sin(angle)} r="4" fill="#4f46e5" stroke="#ffffff" strokeWidth="2" />`;
             });
 
-            return (
-                <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} className="overflow-visible mx-auto drop-shadow-sm">
-                    {webLines}
-                    {axesLines}
-                    <polygon points={dataPoints} fill="rgba(99, 102, 241, 0.2)" stroke="#4f46e5" strokeWidth="2" strokeLinejoin="round" />
-                    {dataDots}
+            return html`
+                <svg width="100%" height="100%" viewBox=${`0 0 ${size} ${size}`} className="overflow-visible mx-auto drop-shadow-sm">
+                    ${webLines}
+                    ${axesLines}
+                    <polygon points=${dataPoints} fill="rgba(99, 102, 241, 0.2)" stroke="#4f46e5" strokeWidth="2" strokeLinejoin="round" />
+                    ${dataDots}
                 </svg>
-            );
+            `;
         };
 
         function App() {
-            const [view, setView] = useState('auth'); 
+            const [view, setView] = useState('auth');
             const [isLoadingApp, setIsLoadingApp] = useState(true);
             const [isLoadingProgress, setIsLoadingProgress] = useState(false);
-            
+
             // Firebase 狀態管理
             const [isFirebaseReady, setIsFirebaseReady] = useState(false);
-            
+
             const [playerName, setPlayerName] = useState('');
             const [playerEmail, setPlayerEmail] = useState('');
             const [chapterScores, setChapterScores] = useState({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 });
-            
+
             const [currentChapterIndex, setCurrentChapterIndex] = useState(1);
             const [currentQuestions, setCurrentQuestions] = useState([]);
             const [currentIndex, setCurrentIndex] = useState(0);
             const [score, setScore] = useState(0);
             const [failedThisQuestion, setFailedThisQuestion] = useState(false);
             const [quizFeedback, setQuizFeedback] = useState('');
-            const [feedbackKey, setFeedbackKey] = useState(0); 
+            const [feedbackKey, setFeedbackKey] = useState(0);
 
             const [authError, setAuthError] = useState('');
             const [leaderboard, setLeaderboard] = useState([]);
             const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
             const [sortConfig, setSortConfig] = useState({ field: 'average', direction: 'desc' });
-            
+
             // 點擊使用者看詳細圖表
             const [selectedUser, setSelectedUser] = useState(null);
 
@@ -200,13 +201,13 @@
             const certificateRef = useRef(null);
 
             const CHAPTERS = [
-                { id: 1, title: "CH 1 選擇權入門", short: "入門", level: "Beginner", icon: <Ch1Icon /> },
-                { id: 2, title: "CH 2 基礎知識", short: "基礎", level: "Basic", icon: <Ch2Icon /> },
-                { id: 3, title: "CH 3 權利金的秘密", short: "秘密", level: "Strategy", icon: <Ch3Icon /> },
-                { id: 4, title: "CH 4 希臘字母實戰力", short: "希臘", level: "Intermediate", icon: <Ch4Icon /> },
-                { id: 5, title: "CH 5 選擇權的九九乘法表", short: "九九", level: "Advanced", icon: <Ch5Icon /> },
-                { id: 6, title: "CH 6 常見問題集", short: "問題", level: "Expert", icon: <Ch6Icon /> },
-                { id: 7, title: "進階：Joption 量化交易", short: "量化", level: "Pro", icon: <Ch7Icon /> },
+                { id: 1, title: "CH 1 選擇權入門", short: "入門", level: "Beginner", icon: html`<${Ch1Icon} />` },
+                { id: 2, title: "CH 2 基礎知識", short: "基礎", level: "Basic", icon: html`<${Ch2Icon} />` },
+                { id: 3, title: "CH 3 權利金的秘密", short: "秘密", level: "Strategy", icon: html`<${Ch3Icon} />` },
+                { id: 4, title: "CH 4 希臘字母實戰力", short: "希臘", level: "Intermediate", icon: html`<${Ch4Icon} />` },
+                { id: 5, title: "CH 5 選擇權的九九乘法表", short: "九九", level: "Advanced", icon: html`<${Ch5Icon} />` },
+                { id: 6, title: "CH 6 常見問題集", short: "問題", level: "Expert", icon: html`<${Ch6Icon} />` },
+                { id: 7, title: "進階：Joption 量化交易", short: "量化", level: "Pro", icon: html`<${Ch7Icon} />` },
             ];
 
             // 測試專用：每個章節保留 1 題以方便快速通關
@@ -279,7 +280,7 @@
                     const { doc, getDoc, setDoc, db } = window.FirebaseSDK;
                     const safeEmail = playerEmail.toLowerCase().trim();
                     const docRef = doc(db, 'userProgress', safeEmail);
-                    
+
                     const docSnap = await getDoc(docRef);
 
                     if (docSnap.exists()) {
@@ -317,21 +318,21 @@
                     alert(`需先在第 ${chapIdx - 1} 章取得 80 分以上`);
                     return;
                 }
-                
+
                 setCurrentChapterIndex(chapIdx);
                 const qBank = ALL_QUESTIONS[chapIdx] || ALL_QUESTIONS[1];
                 const numQuestions = Math.min(qBank.length, 10);
                 setCurrentQuestions([...qBank].sort(() => 0.5 - Math.random()).slice(0, numQuestions));
-                
-                setCurrentIndex(0); 
-                setScore(0); 
+
+                setCurrentIndex(0);
+                setScore(0);
                 setFailedThisQuestion(false);
                 setView('quiz');
             };
 
             const handleAnswer = async (idx) => {
                 const isCorrect = idx === currentQuestions[currentIndex].correct;
-                
+
                 if (isCorrect) {
                     setQuizFeedback('');
                     const ptsPerQ = 100 / currentQuestions.length;
@@ -345,11 +346,11 @@
                     } else {
                         const finalRoundedScore = Math.round(newScore);
                         setView('result');
-                        
+
                         const newMaxScore = Math.max(chapterScores[currentChapterIndex] || 0, finalRoundedScore);
                         const updatedScores = { ...chapterScores, [currentChapterIndex]: newMaxScore };
                         setChapterScores(updatedScores);
-                        
+
                         if (isFirebaseReady) {
                             try {
                                 const { setDoc, doc, db } = window.FirebaseSDK;
@@ -366,7 +367,7 @@
                     }
                 } else {
                     setQuizFeedback('答案錯誤，請再試一次！');
-                    setFeedbackKey(prev => prev + 1); 
+                    setFeedbackKey(prev => prev + 1);
                     setFailedThisQuestion(true);
                     if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(200);
                 }
@@ -379,15 +380,15 @@
                     window.scrollTo(0, 0);
                     const canvas = await html2canvas(certificateRef.current, { scale: 3, useCORS: true, backgroundColor: "#fdf8f1" });
                     setSavedImageUrl(canvas.toDataURL("image/png", 1.0));
-                } catch (err) { 
-                    alert("生成失敗，建議使用手機截圖功能儲存。"); 
-                } finally { 
-                    setIsSaving(false); 
+                } catch (err) {
+                    alert("生成失敗，建議使用手機截圖功能儲存。");
+                } finally {
+                    setIsSaving(false);
                 }
             };
 
             const getRankInfo = (s) => {
-                if (s === 100) return { title: "權利金之神", icon: "🟣👑", color: "text-purple-600", colorCode: "#9333ea" }; 
+                if (s === 100) return { title: "權利金之神", icon: "🟣👑", color: "text-purple-600", colorCode: "#9333ea" };
                 if (s >= 80) return { title: "賣方操盤手", icon: "📊", color: "text-stone-800", colorCode: "#292524" };
                 if (s >= 60) return { title: "權利金學徒", icon: "💰", color: "text-orange-800", colorCode: "#c2410c" };
                 return { title: "選擇權小白", icon: "❓", color: "text-stone-400", colorCode: "#9ca3af" };
@@ -396,7 +397,7 @@
             const fetchDetailedLeaderboard = async () => {
                 if (!isFirebaseReady) return;
                 setIsLoadingLeaderboard(true);
-                setSelectedUser(null); 
+                setSelectedUser(null);
                 try {
                     const { collection, getDocs, db } = window.FirebaseSDK;
                     const querySnapshot = await getDocs(collection(db, 'userProgress'));
@@ -405,7 +406,7 @@
                     querySnapshot.forEach((docSnap) => {
                         const data = docSnap.data();
                         const scores = data.scores || {};
-                        
+
                         let total = 0;
                         for (let i = 1; i <= 7; i++) { total += (scores[i] || 0); }
                         const average = Math.round(total / 7);
@@ -445,159 +446,155 @@
             };
 
             if (isLoadingApp) {
-                return (
+                return html`
                     <div className="min-h-screen flex flex-col items-center justify-center bg-[#f4f4f2] gap-4">
-                        <IconLoader className="w-12 h-12 text-stone-300" />
+                        <${IconLoader} className="w-12 h-12 text-stone-300" />
                         <p className="text-stone-400 font-bold tracking-widest animate-pulse">系統連線中...</p>
                     </div>
-                );
+                `;
             }
 
-            return (
+            return html`
                 <div className="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center relative bg-[#f4f4f2]">
                     <div className="relative w-full max-w-5xl z-10 flex flex-col items-center">
-                        
-                        {/* 登入 / 註冊 */}
-                        {view === 'auth' && (
+
+                        ${view === 'auth' && html`
                             <div className="bg-white p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-2xl border-4 border-white text-center fade-in w-full max-w-lg mx-auto">
-                                <img src="IP標籤.jpg" alt="Logo" className="w-20 h-20 md:w-24 md:h-24 mx-auto border-4 border-white shadow-lg rounded-2xl md:rounded-3xl mb-6 md:mb-8" onError={e=>e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=128'} />
+                                <img src="IP標籤.jpg" alt="Logo" className="w-20 h-20 md:w-24 md:h-24 mx-auto border-4 border-white shadow-lg rounded-2xl md:rounded-3xl mb-6 md:mb-8" onError=${e=>e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=128'} />
                                 <h1 className="text-2xl md:text-3xl font-black text-stone-900 font-serif mb-2 md:mb-3">歐大選擇權教室</h1>
                                 <p className="text-stone-400 text-xs md:text-sm mb-8 md:mb-10">請輸入您的專屬 Email 作為跨裝置存檔憑證</p>
 
-                                <form onSubmit={handleEmailLogin} className="space-y-4 md:space-y-5 text-left">
-                                    <input type="text" placeholder="您的姓名 (用於榜單與證書)" className="w-full px-5 py-4 md:px-6 md:py-5 rounded-2xl md:rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700 text-base md:text-lg transition-colors" value={playerName} onChange={e=>setPlayerName(e.target.value)} disabled={!isFirebaseReady} required />
-                                    <input type="email" placeholder="電子信箱 (存檔帳號)" className="w-full px-5 py-4 md:px-6 md:py-5 rounded-2xl md:rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700 text-base md:text-lg transition-colors" value={playerEmail} onChange={e=>setPlayerEmail(e.target.value)} disabled={!isFirebaseReady} required />
-                                    
-                                    {authError && <p className="text-red-500 text-xs md:text-sm text-center font-bold">{authError}</p>}
-                                    
-                                    <button type="submit" disabled={isLoadingProgress || !isFirebaseReady} className="w-full bg-stone-900 text-white font-bold py-4 md:py-5 text-lg rounded-2xl md:rounded-[25px] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:bg-stone-300 disabled:cursor-not-allowed disabled:shadow-none mt-2">
-                                        {isLoadingProgress ? <IconLoader className="w-5 h-5 md:w-6 md:h-6" /> : '登入 / 載入進度'}
+                                <form onSubmit=${handleEmailLogin} className="space-y-4 md:space-y-5 text-left">
+                                    <input type="text" placeholder="您的姓名 (用於榜單與證書)" className="w-full px-5 py-4 md:px-6 md:py-5 rounded-2xl md:rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700 text-base md:text-lg transition-colors" value=${playerName} onChange=${e=>setPlayerName(e.target.value)} disabled=${!isFirebaseReady} required />
+                                    <input type="email" placeholder="電子信箱 (存檔帳號)" className="w-full px-5 py-4 md:px-6 md:py-5 rounded-2xl md:rounded-3xl border-2 border-stone-50 focus:border-amber-400 focus:outline-none bg-stone-50/50 font-bold text-stone-700 text-base md:text-lg transition-colors" value=${playerEmail} onChange=${e=>setPlayerEmail(e.target.value)} disabled=${!isFirebaseReady} required />
+
+                                    ${authError && html`<p className="text-red-500 text-xs md:text-sm text-center font-bold">${authError}</p>`}
+
+                                    <button type="submit" disabled=${isLoadingProgress || !isFirebaseReady} className="w-full bg-stone-900 text-white font-bold py-4 md:py-5 text-lg rounded-2xl md:rounded-[25px] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:bg-stone-300 disabled:cursor-not-allowed disabled:shadow-none mt-2">
+                                        ${isLoadingProgress ? html`<${IconLoader} className="w-5 h-5 md:w-6 md:h-6" />` : '登入 / 載入進度'}
                                     </button>
                                 </form>
                                 <p className="mt-6 md:mt-8 text-stone-400 text-[10px] md:text-xs italic px-2 leading-relaxed">只要使用相同的 Email 登入，即可在電腦與手機間無縫接軌您的挑戰進度。</p>
                             </div>
-                        )}
+                        `}
 
-                        {/* 章節主畫面 */}
-                        {view === 'home' && (
+                        ${view === 'home' && html`
                             <div className="bg-white/90 backdrop-blur-md p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-2xl border-4 border-white text-center fade-in w-full max-w-2xl mx-auto">
                                 <div className="flex justify-between items-center mb-6 md:mb-8 border-b border-stone-100 pb-4 md:pb-6">
                                     <div className="text-left">
                                         <p className="text-[10px] md:text-xs text-stone-400 font-bold uppercase tracking-widest mb-1">挑戰者</p>
-                                        <h2 className="text-xl md:text-2xl font-black text-stone-800">{playerName}</h2>
-                                        <p className="text-xs md:text-sm text-stone-400 mt-0.5">{playerEmail}</p>
+                                        <h2 className="text-xl md:text-2xl font-black text-stone-800">${playerName}</h2>
+                                        <p className="text-xs md:text-sm text-stone-400 mt-0.5">${playerEmail}</p>
                                     </div>
-                                    <button onClick={handleLogout} className="text-xs md:text-sm bg-stone-50 px-4 py-2 md:py-3 rounded-xl md:rounded-2xl text-stone-500 hover:text-red-500 hover:bg-red-50 font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm">
-                                        <IconLogOut /> 登出
+                                    <button onClick=${handleLogout} className="text-xs md:text-sm bg-stone-50 px-4 py-2 md:py-3 rounded-xl md:rounded-2xl text-stone-500 hover:text-red-500 hover:bg-red-50 font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm">
+                                        <${IconLogOut} /> 登出
                                     </button>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 md:gap-4 max-h-[50vh] md:max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide mb-6 md:mb-8">
-                                    {CHAPTERS.map((ch) => {
+                                    ${CHAPTERS.map((ch) => {
                                         const bestScore = chapterScores[ch.id] || 0;
                                         const isLocked = ch.id > 1 && (chapterScores[ch.id - 1] || 0) < 80;
-                                        
-                                        return (
-                                            <button key={ch.id} onClick={() => startQuiz(ch.id)} className={`w-full p-4 md:p-5 rounded-[20px] md:rounded-[25px] flex items-center justify-between transition-all border-2 group ${isLocked ? 'bg-stone-50 border-stone-100 text-stone-300 opacity-60 cursor-not-allowed' : 'bg-white border-stone-100 hover:border-amber-300 shadow-sm hover:shadow-md'}`}>
+
+                                        return html`
+                                            <button key=${ch.id} onClick=${() => startQuiz(ch.id)} className=${`w-full p-4 md:p-5 rounded-[20px] md:rounded-[25px] flex items-center justify-between transition-all border-2 group ${isLocked ? 'bg-stone-50 border-stone-100 text-stone-300 opacity-60 cursor-not-allowed' : 'bg-white border-stone-100 hover:border-amber-300 shadow-sm hover:shadow-md'}`}>
                                                 <div className="flex items-center gap-4 md:gap-5">
-                                                    <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center transition-colors ${isLocked ? 'bg-stone-100 text-stone-300' : 'bg-amber-50 text-amber-600 group-hover:bg-amber-100'}`}>{ch.icon}</div>
+                                                    <div className=${`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center transition-colors ${isLocked ? 'bg-stone-100 text-stone-300' : 'bg-amber-50 text-amber-600 group-hover:bg-amber-100'}`}>${ch.icon}</div>
                                                     <div className="text-left">
-                                                        <div className={`font-black text-sm md:text-base ${isLocked ? 'text-stone-400' : 'text-stone-800'}`}>{ch.title}</div>
-                                                        <div className="text-[10px] md:text-xs font-bold opacity-50 uppercase tracking-widest mt-0.5">{ch.level}</div>
+                                                        <div className=${`font-black text-sm md:text-base ${isLocked ? 'text-stone-400' : 'text-stone-800'}`}>${ch.title}</div>
+                                                        <div className="text-[10px] md:text-xs font-bold opacity-50 uppercase tracking-widest mt-0.5">${ch.level}</div>
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    {isLocked ? (
-                                                        <div className="text-[10px] md:text-xs flex items-center gap-1 font-bold px-2 py-1 md:px-3 md:py-1.5 bg-stone-100 rounded-lg"><IconLock />鎖定</div>
-                                                    ) : (
-                                                        <span className={`text-xs md:text-sm font-black px-3 py-1.5 rounded-lg ${bestScore >= 80 ? 'text-green-600 bg-green-50' : (bestScore > 0 ? 'text-amber-600 bg-amber-50' : 'text-blue-600 bg-blue-50')}`}>
-                                                            {bestScore > 0 ? `${bestScore} 分` : '開始挑戰'}
+                                                    ${isLocked ? html`
+                                                        <div className="text-[10px] md:text-xs flex items-center gap-1 font-bold px-2 py-1 md:px-3 md:py-1.5 bg-stone-100 rounded-lg"><${IconLock} />鎖定</div>
+                                                    ` : html`
+                                                        <span className=${`text-xs md:text-sm font-black px-3 py-1.5 rounded-lg ${bestScore >= 80 ? 'text-green-600 bg-green-50' : (bestScore > 0 ? 'text-amber-600 bg-amber-50' : 'text-blue-600 bg-blue-50')}`}>
+                                                            ${bestScore > 0 ? `${bestScore} 分` : '開始挑戰'}
                                                         </span>
-                                                    )}
+                                                    `}
                                                 </div>
                                             </button>
-                                        );
+                                        `;
                                     })}
                                 </div>
-                                <button onClick={() => { setView('leaderboard'); fetchDetailedLeaderboard(); }} className="w-full text-stone-600 bg-stone-100 font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] text-sm md:text-base uppercase hover:bg-stone-200 transition-all flex items-center justify-center gap-2 shadow-sm">
-                                    <IconTrophy /> 觀看即時總榜單
+                                <button onClick=${() => { setView('leaderboard'); fetchDetailedLeaderboard(); }} className="w-full text-stone-600 bg-stone-100 font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] text-sm md:text-base uppercase hover:bg-stone-200 transition-all flex items-center justify-center gap-2 shadow-sm">
+                                    <${IconTrophy} /> 觀看即時總榜單
                                 </button>
                             </div>
-                        )}
+                        `}
 
-                        {/* 測驗畫面 */}
-                        {view === 'quiz' && (
+                        ${view === 'quiz' && html`
                              <div className="bg-white p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-xl border-4 border-white fade-in min-h-[60vh] flex flex-col w-full max-w-2xl mx-auto">
                                  <div className="flex justify-between items-center mb-6 md:mb-10 text-stone-400 font-bold text-xs md:text-sm tracking-widest uppercase">
-                                     <span className="truncate pr-4">{CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</span>
-                                     <span className="whitespace-nowrap">進度 {currentIndex + 1} / {currentQuestions.length}</span>
+                                     <span className="truncate pr-4">${CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</span>
+                                     <span className="whitespace-nowrap">進度 ${currentIndex + 1} / ${currentQuestions.length}</span>
                                  </div>
                                  <div className="w-full h-1.5 md:h-2 bg-stone-100 rounded-full mb-8 md:mb-12 overflow-hidden">
-                                     <div className="h-full bg-amber-400 transition-all duration-500 ease-out" style={{ width: `${((currentIndex + 1) / currentQuestions.length) * 100}%` }}></div>
+                                     <div className="h-full bg-amber-400 transition-all duration-500 ease-out" style=${{ width: `${((currentIndex + 1) / currentQuestions.length) * 100}%` }}></div>
                                  </div>
-                                 <h2 className="text-xl md:text-2xl font-black mb-8 md:mb-12 text-stone-800 text-left flex-1 leading-relaxed md:leading-loose">{currentQuestions[currentIndex]?.q}</h2>
-                                 
-                                 {quizFeedback && (
-                                    <div key={feedbackKey} className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-center font-bold text-sm md:text-base shake shadow-inner">
-                                        {quizFeedback}
+                                 <h2 className="text-xl md:text-2xl font-black mb-8 md:mb-12 text-stone-800 text-left flex-1 leading-relaxed md:leading-loose">${currentQuestions[currentIndex]?.q}</h2>
+
+                                 ${quizFeedback && html`
+                                    <div key=${feedbackKey} className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-center font-bold text-sm md:text-base shake shadow-inner">
+                                        ${quizFeedback}
                                     </div>
-                                 )}
+                                 `}
 
                                  <div className="space-y-3 md:space-y-4">
-                                     {currentQuestions[currentIndex]?.a.map((opt, i) => (
-                                         <button key={i} onClick={() => handleAnswer(i)} className="w-full text-left p-4 md:p-6 border-2 border-stone-100 hover:border-amber-400 hover:bg-amber-50/50 rounded-2xl md:rounded-[25px] flex items-center transition-all group shadow-sm hover:shadow-md">
-                                             <span className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-stone-100 group-hover:bg-amber-100 rounded-lg md:rounded-xl mr-4 md:mr-6 text-xs md:text-sm font-black transition-colors">{String.fromCharCode(65 + i)}</span>
-                                             <span className="text-stone-700 font-bold text-sm md:text-base leading-relaxed">{opt}</span>
+                                     ${currentQuestions[currentIndex]?.a.map((opt, i) => html`
+                                         <button key=${i} onClick=${() => handleAnswer(i)} className="w-full text-left p-4 md:p-6 border-2 border-stone-100 hover:border-amber-400 hover:bg-amber-50/50 rounded-2xl md:rounded-[25px] flex items-center transition-all group shadow-sm hover:shadow-md">
+                                             <span className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-stone-100 group-hover:bg-amber-100 rounded-lg md:rounded-xl mr-4 md:mr-6 text-xs md:text-sm font-black transition-colors">${String.fromCharCode(65 + i)}</span>
+                                             <span className="text-stone-700 font-bold text-sm md:text-base leading-relaxed">${opt}</span>
                                          </button>
-                                     ))}
+                                     `)}
                                  </div>
                              </div>
-                        )}
+                        `}
 
-                        {/* 測驗結果與證書 */}
-                        {view === 'result' && (
+                        ${view === 'result' && html`
                              <div className="space-y-6 md:space-y-8 fade-in flex flex-col items-center w-full max-w-3xl mx-auto">
                                  <div className="certificate-preview-scroll">
-                                    <div className="certificate-outer" ref={certificateRef}>
+                                    <div className="certificate-outer" ref=${certificateRef}>
                                         <div className="certificate-container">
                                             <div className="watermark-overlay"></div>
                                             <div className="certificate-inner-border">
-                                                <div style={{ position: 'absolute', top: '50px', left: '60px' }}>
-                                                    <img src="IP標籤.jpg" alt="Logo" className="w-20 h-auto border border-stone-200 shadow-sm" onError={(e) => { e.target.onerror = null; e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=64'; }} />
+                                                <div style=${{ position: 'absolute', top: '50px', left: '60px' }}>
+                                                    <img src="IP標籤.jpg" alt="Logo" className="w-20 h-auto border border-stone-200 shadow-sm" onError=${(e) => { e.target.onerror = null; e.target.src='https://www.google.com/s2/favicons?domain=joption.tw&sz=64'; }} />
                                                 </div>
-                                                <div style={{ marginTop: '40px' }} className="text-center">
+                                                <div style=${{ marginTop: '40px' }} className="text-center">
                                                     <h1 className="text-6xl font-black text-stone-800 tracking-[0.25em] no-wrap">結業證書</h1>
-                                                    <div style={{ marginTop: '75px' }}> 
-                                                        <p className="text-stone-400 text-2xl tracking-[0.4em] font-bold uppercase no-wrap">{CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</p>
+                                                    <div style=${{ marginTop: '75px' }}>
+                                                        <p className="text-stone-400 text-2xl tracking-[0.4em] font-bold uppercase no-wrap">${CHAPTERS.find(c => c.id === currentChapterIndex)?.title}</p>
                                                     </div>
                                                 </div>
-                                                <div style={{ marginBottom: '60px', marginTop: '20px' }}>
+                                                <div style=${{ marginBottom: '60px', marginTop: '20px' }}>
                                                     <p className="text-stone-50 text-3xl italic tracking-[0.2em] font-serif">茲證明</p>
                                                 </div>
-                                                <div style={{ marginBottom: '15px' }} className="w-full text-center">
-                                                    <h2 className="text-5xl font-black text-stone-900 no-wrap tracking-widest">{playerName}</h2>
+                                                <div style=${{ marginBottom: '15px' }} className="w-full text-center">
+                                                    <h2 className="text-5xl font-black text-stone-900 no-wrap tracking-widest">${playerName}</h2>
                                                 </div>
-                                                <div style={{ marginBottom: '65px' }} className="flex items-center justify-center gap-36 w-full text-center">
+                                                <div style=${{ marginBottom: '65px' }} className="flex items-center justify-center gap-36 w-full text-center">
                                                     <div className="text-center">
                                                         <span className="text-lg text-stone-300 font-bold block mb-3 uppercase tracking-[0.3em]">分數</span>
-                                                        <span className="text-8xl font-black text-amber-800">{Math.round(score)}</span>
+                                                        <span className="text-8xl font-black text-amber-800">${Math.round(score)}</span>
                                                     </div>
                                                     <div className="text-center">
                                                         <span className="text-lg text-stone-300 font-bold block mb-3 uppercase tracking-[0.3em]">授予階級</span>
                                                         <div className="flex flex-col items-center">
-                                                            <span className="text-6xl mb-4">{getRankInfo(score).icon}</span>
-                                                            <span className={`text-3xl font-black ${getRankInfo(score).color} no-wrap tracking-[0.2em]`}>{getRankInfo(score).title}</span>
+                                                            <span className="text-6xl mb-4">${getRankInfo(score).icon}</span>
+                                                            <span className=${`text-3xl font-black ${getRankInfo(score).color} no-wrap tracking-[0.2em]`}>${getRankInfo(score).title}</span>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div style={{ position: 'absolute', bottom: '15px', left: '30px', right: '30px' }} className="flex justify-between items-end">
+                                                <div style=${{ position: 'absolute', bottom: '15px', left: '30px', right: '30px' }} className="flex justify-between items-end">
                                                     <div className="text-left text-base text-stone-400 font-sans leading-relaxed uppercase tracking-tighter">
-                                                        DATE: {new Date().toLocaleDateString('zh-TW')}<br/>
-                                                        NO: JOPT-ID-C{currentChapterIndex}-{Math.floor(Date.now()/1000)}
+                                                        DATE: ${new Date().toLocaleDateString('zh-TW')}<br/>
+                                                        NO: JOPT-ID-C${currentChapterIndex}-${Math.floor(Date.now()/1000)}
                                                     </div>
-                                                    <div className="relative flex items-center" style={{ transform: 'translate(-50px, -25px)' }}>
+                                                    <div className="relative flex items-center" style=${{ transform: 'translate(-50px, -25px)' }}>
                                                         <span className="text-stone-900 text-4xl font-black italic">院長 歐大</span>
-                                                        <div style={{ width: '110px', height: '110px', border: '5.5px solid rgba(220, 38, 38, 0.78)', borderRadius: '50%', position: 'absolute', top: '-55px', right: '-45px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'rotate(15deg)' }}>
+                                                        <div style=${{ width: '110px', height: '110px', border: '5.5px solid rgba(220, 38, 38, 0.78)', borderRadius: '50%', position: 'absolute', top: '-55px', right: '-45px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'rotate(15deg)' }}>
                                                             <div className="text-red-600/95 font-black text-[27px] leading-[1.05] text-center font-sans">歐大<br/>選擇權</div>
                                                         </div>
                                                     </div>
@@ -606,161 +603,153 @@
                                         </div>
                                     </div>
                                  </div>
-                                 
+
                                  <div className="w-full max-w-lg space-y-3 px-4 md:px-0">
-                                     <button onClick={saveAsImage} disabled={isSaving} className="w-full bg-[#8baeb2] text-white py-4 md:py-5 rounded-[20px] md:rounded-[25px] font-black shadow-xl flex items-center justify-center gap-2 text-base md:text-lg hover:bg-[#7a9da1] transition-colors">
-                                         {isSaving ? <IconLoader className="w-5 h-5 md:w-6 md:h-6 text-white" /> : <IconDownload />} 下載本章證書
+                                     <button onClick=${saveAsImage} disabled=${isSaving} className="w-full bg-[#8baeb2] text-white py-4 md:py-5 rounded-[20px] md:rounded-[25px] font-black shadow-xl flex items-center justify-center gap-2 text-base md:text-lg hover:bg-[#7a9da1] transition-colors">
+                                         ${isSaving ? html`<${IconLoader} className="w-5 h-5 md:w-6 md:h-6 text-white" />` : html`<${IconDownload} />`} 下載本章證書
                                      </button>
-                                     <button onClick={()=>setView('home')} className="w-full bg-white text-stone-500 border-2 border-stone-100 py-4 md:py-5 rounded-[20px] md:rounded-[25px] font-bold text-sm md:text-base hover:bg-stone-50 transition-colors shadow-sm">返回章節列表</button>
+                                     <button onClick=${()=>setView('home')} className="w-full bg-white text-stone-500 border-2 border-stone-100 py-4 md:py-5 rounded-[20px] md:rounded-[25px] font-bold text-sm md:text-base hover:bg-stone-50 transition-colors shadow-sm">返回章節列表</button>
                                  </div>
                              </div>
-                        )}
+                        `}
 
-                        {/* 排行榜 / 成績評量儀表板 */}
-                        {view === 'leaderboard' && (
+                        ${view === 'leaderboard' && html`
                             <div className="bg-white p-5 md:p-8 rounded-[30px] md:rounded-[40px] shadow-2xl border-4 border-white fade-in w-full max-w-4xl flex flex-col min-h-[85vh] md:min-h-[75vh]">
-                                
-                                {/* 狀態 1：詳細雷達圖儀表板 */}
-                                {selectedUser ? (
+
+                                ${selectedUser ? html`
                                     <div className="flex flex-col h-full fade-in">
                                         <div className="flex justify-between items-center mb-6 pb-4 border-b border-stone-100">
-                                            <button onClick={() => setSelectedUser(null)} className="p-2 px-3 md:px-4 -ml-2 text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors flex items-center gap-1 font-bold text-xs md:text-sm shadow-sm">
-                                                <IconChevronLeft /> 返回榜單
+                                            <button onClick=${() => setSelectedUser(null)} className="p-2 px-3 md:px-4 -ml-2 text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors flex items-center gap-1 font-bold text-xs md:text-sm shadow-sm">
+                                                <${IconChevronLeft} /> 返回榜單
                                             </button>
                                             <h2 className="text-lg md:text-xl font-black text-stone-800 tracking-widest font-serif">選擇權王者榮耀</h2>
                                         </div>
 
                                         <div className="flex flex-col lg:flex-row gap-8 items-center flex-1">
-                                            {/* 左側：個人資訊與分數進度條 */}
                                             <div className="w-full lg:w-1/2 space-y-6">
                                                 <div className="flex items-center gap-4 bg-stone-50 p-4 md:p-5 rounded-3xl border border-stone-100">
                                                     <div className="w-14 h-14 md:w-16 md:h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl md:text-4xl shadow-inner flex-shrink-0">
-                                                        {getRankInfo(selectedUser.average).icon}
+                                                        ${getRankInfo(selectedUser.average).icon}
                                                     </div>
                                                     <div className="overflow-hidden">
-                                                        <div className="font-black text-lg md:text-xl text-stone-800 truncate">{selectedUser.name}</div>
-                                                        <div className={`text-xs md:text-sm font-bold uppercase tracking-widest mt-1 ${getRankInfo(selectedUser.average).color} truncate`}>{getRankInfo(selectedUser.average).title}</div>
+                                                        <div className="font-black text-lg md:text-xl text-stone-800 truncate">${selectedUser.name}</div>
+                                                        <div className=${`text-xs md:text-sm font-bold uppercase tracking-widest mt-1 ${getRankInfo(selectedUser.average).color} truncate`}>${getRankInfo(selectedUser.average).title}</div>
                                                     </div>
                                                     <div className="ml-auto text-right flex-shrink-0 pl-2">
                                                         <div className="text-[10px] md:text-xs text-stone-400 font-bold uppercase tracking-wider">Average</div>
-                                                        <div className="text-3xl md:text-4xl font-black text-stone-900">{selectedUser.average}</div>
+                                                        <div className="text-3xl md:text-4xl font-black text-stone-900">${selectedUser.average}</div>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-4 px-2">
                                                     <h3 className="text-sm md:text-base font-bold text-stone-800 mb-4 border-l-4 border-[#4f46e5] pl-3">成績評量輸入</h3>
-                                                    {CHAPTERS.map(ch => {
+                                                    ${CHAPTERS.map(ch => {
                                                         const userScore = selectedUser.scores[ch.id] || 0;
-                                                        return (
-                                                            <div key={ch.id} className="relative group">
+                                                        return html`
+                                                            <div key=${ch.id} className="relative group">
                                                                 <div className="flex justify-between items-end mb-1.5">
-                                                                    <span className="text-xs md:text-sm font-bold text-stone-600">{ch.title}</span>
-                                                                    <span className={`text-xs md:text-sm font-black ${userScore >= 80 ? 'text-[#4f46e5]' : 'text-stone-400'}`}>{userScore} 分</span>
+                                                                    <span className="text-xs md:text-sm font-bold text-stone-600">${ch.title}</span>
+                                                                    <span className=${`text-xs md:text-sm font-black ${userScore >= 80 ? 'text-[#4f46e5]' : 'text-stone-400'}`}>${userScore} 分</span>
                                                                 </div>
                                                                 <div className="w-full h-2 md:h-2.5 bg-stone-100 rounded-full overflow-hidden">
-                                                                    <div 
-                                                                        className={`h-full rounded-full transition-all duration-1000 ease-out ${userScore >= 80 ? 'bg-[#4f46e5]' : 'bg-stone-300'}`} 
-                                                                        style={{ width: `${userScore}%` }}
+                                                                    <div
+                                                                        className=${`h-full rounded-full transition-all duration-1000 ease-out ${userScore >= 80 ? 'bg-[#4f46e5]' : 'bg-stone-300'}`}
+                                                                        style=${{ width: `${userScore}%` }}
                                                                     ></div>
                                                                 </div>
                                                             </div>
-                                                        );
+                                                        `;
                                                     })}
                                                 </div>
                                             </div>
 
-                                            {/* 右側：七芒星戰力雷達圖 */}
                                             <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 md:p-8 bg-slate-50/50 rounded-[30px] md:rounded-[40px] border border-slate-100 min-h-[350px] md:min-h-[450px]">
                                                 <h3 className="text-sm md:text-base font-bold text-stone-800 mb-6 md:mb-10 tracking-widest text-center">戰力分析雷達圖</h3>
                                                 <div className="w-full max-w-[280px] md:max-w-[340px] aspect-square relative flex items-center justify-center">
-                                                    <RadarChart scores={selectedUser.scores} />
+                                                    <${RadarChart} scores=${selectedUser.scores} />
                                                 </div>
                                             </div>
                                         </div>
-                                        
-                                        {/* 底部返回控制區 */}
+
                                         <div className="mt-8 pt-6 border-t border-stone-100 flex flex-col sm:flex-row gap-3 md:gap-4 w-full">
-                                            <button onClick={() => setSelectedUser(null)} className="flex-1 bg-white text-stone-500 border-2 border-stone-100 font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] hover:bg-stone-50 transition-all text-sm md:text-base shadow-sm">
+                                            <button onClick=${() => setSelectedUser(null)} className="flex-1 bg-white text-stone-500 border-2 border-stone-100 font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] hover:bg-stone-50 transition-all text-sm md:text-base shadow-sm">
                                                 回總榜單
                                             </button>
-                                            <button onClick={() => { setSelectedUser(null); setView('home'); }} className="flex-1 bg-stone-900 text-white font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] shadow-lg hover:bg-black transition-all text-sm md:text-base">
+                                            <button onClick=${() => { setSelectedUser(null); setView('home'); }} className="flex-1 bg-stone-900 text-white font-bold py-4 md:py-5 rounded-[20px] md:rounded-[25px] shadow-lg hover:bg-black transition-all text-sm md:text-base">
                                                 返回首頁，繼續挑戰
                                             </button>
                                         </div>
                                     </div>
-                                ) : (
-                                    /* 狀態 2：簡潔排行榜列表 */
+                                ` : html`
                                     <div className="flex flex-col h-full fade-in">
                                         <div className="flex justify-between items-center mb-4 md:mb-6 border-b border-stone-100 pb-4 md:pb-5">
                                             <h2 className="text-xl md:text-2xl font-black text-stone-800 tracking-widest no-wrap font-serif">全區總榜單</h2>
-                                            <button onClick={() => setView('home')} className="p-2 md:p-3 bg-stone-50 rounded-xl text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors shadow-sm"><IconHome /></button>
+                                            <button onClick=${() => setView('home')} className="p-2 md:p-3 bg-stone-50 rounded-xl text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors shadow-sm"><${IconHome} /></button>
                                         </div>
-                                        
+
                                         <div className="flex px-4 md:px-6 py-2 md:py-3 text-stone-400 text-xs md:text-sm font-bold border-b border-stone-100 mb-3 md:mb-4 font-sans bg-stone-50/50 rounded-xl">
-                                            <div className="w-[45%] text-left flex items-center gap-1 cursor-pointer hover:text-stone-600" onClick={() => handleSort('name')}>姓名 {sortConfig.field === 'name' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
-                                            <div className="w-[25%] text-center flex items-center justify-center gap-1 cursor-pointer hover:text-stone-600" onClick={() => handleSort('average')}>分數 {sortConfig.field === 'average' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
-                                            <div className="w-[30%] text-right flex items-center justify-end gap-1 cursor-pointer hover:text-stone-600" onClick={() => handleSort('timestamp')}>日期 {sortConfig.field === 'timestamp' && (sortConfig.direction === 'desc' ? <IconArrowDown /> : <IconArrowUp />)}</div>
+                                            <div className="w-[45%] text-left flex items-center gap-1 cursor-pointer hover:text-stone-600" onClick=${() => handleSort('name')}>姓名 ${sortConfig.field === 'name' && (sortConfig.direction === 'desc' ? html`<${IconArrowDown} />` : html`<${IconArrowUp} />`)}</div>
+                                            <div className="w-[25%] text-center flex items-center justify-center gap-1 cursor-pointer hover:text-stone-600" onClick=${() => handleSort('average')}>分數 ${sortConfig.field === 'average' && (sortConfig.direction === 'desc' ? html`<${IconArrowDown} />` : html`<${IconArrowUp} />`)}</div>
+                                            <div className="w-[30%] text-right flex items-center justify-end gap-1 cursor-pointer hover:text-stone-600" onClick=${() => handleSort('timestamp')}>日期 ${sortConfig.field === 'timestamp' && (sortConfig.direction === 'desc' ? html`<${IconArrowDown} />` : html`<${IconArrowUp} />`)}</div>
                                         </div>
-                                        
+
                                         <div className="overflow-y-auto flex-1 space-y-2 md:space-y-3 pr-1 md:pr-2 scrollbar-hide text-left">
-                                            {isLoadingLeaderboard ? (
-                                                <div className="text-center py-32 text-stone-300 flex flex-col items-center gap-4"><IconLoader className="w-8 h-8 md:w-10 md:h-10 text-stone-300" /><p className="text-xs md:text-sm uppercase font-bold tracking-widest">全區數據讀取中...</p></div>
-                                            ) : sortedLeaderboard.length > 0 ? sortedLeaderboard.map((item, idx) => (
-                                                <div key={idx} onClick={() => setSelectedUser(item)} className="player-row flex items-center justify-between p-4 md:p-5 bg-white rounded-[20px] md:rounded-[25px] border border-stone-100 mb-2 font-sans relative overflow-hidden group">
-                                                    
-                                                    {/* 裝飾性背景 (前三名) */}
-                                                    {sortConfig.field === 'average' && sortConfig.direction === 'desc' && idx < 3 && (
+                                            ${isLoadingLeaderboard ? html`
+                                                <div className="text-center py-32 text-stone-300 flex flex-col items-center gap-4"><${IconLoader} className="w-8 h-8 md:w-10 md:h-10 text-stone-300" /><p className="text-xs md:text-sm uppercase font-bold tracking-widest">全區數據讀取中...</p></div>
+                                            ` : sortedLeaderboard.length > 0 ? sortedLeaderboard.map((item, idx) => html`
+                                                <div key=${idx} onClick=${() => setSelectedUser(item)} className="player-row flex items-center justify-between p-4 md:p-5 bg-white rounded-[20px] md:rounded-[25px] border border-stone-100 mb-2 font-sans relative overflow-hidden group">
+
+                                                    ${sortConfig.field === 'average' && sortConfig.direction === 'desc' && idx < 3 && html`
                                                         <div className="absolute left-0 top-0 bottom-0 w-1.5 md:w-2 bg-amber-400 rounded-l-full"></div>
-                                                    )}
+                                                    `}
 
                                                     <div className="flex items-center gap-4 md:gap-5 w-[45%] pl-2 md:pl-3">
-                                                        <span className={`flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center font-black text-xs md:text-sm ${sortConfig.field === 'average' && sortConfig.direction === 'desc' && idx < 3 ? 'bg-amber-400 text-white shadow-md' : 'bg-stone-100 text-stone-400'}`}>
-                                                            {sortConfig.field === 'average' && sortConfig.direction === 'desc' ? idx + 1 : '•'}
+                                                        <span className=${`flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center font-black text-xs md:text-sm ${sortConfig.field === 'average' && sortConfig.direction === 'desc' && idx < 3 ? 'bg-amber-400 text-white shadow-md' : 'bg-stone-100 text-stone-400'}`}>
+                                                            ${sortConfig.field === 'average' && sortConfig.direction === 'desc' ? idx + 1 : '•'}
                                                         </span>
                                                         <div className="overflow-hidden">
-                                                            <div className="font-bold text-stone-800 text-sm md:text-base truncate">{item.name}</div>
-                                                            <div className="text-[10px] md:text-xs font-bold mt-0.5 truncate uppercase tracking-widest" style={{ color: getRankInfo(item.average).colorCode }}>{getRankInfo(item.average).title}</div>
+                                                            <div className="font-bold text-stone-800 text-sm md:text-base truncate">${item.name}</div>
+                                                            <div className="text-[10px] md:text-xs font-bold mt-0.5 truncate uppercase tracking-widest" style=${{ color: getRankInfo(item.average).colorCode }}>${getRankInfo(item.average).title}</div>
                                                         </div>
                                                     </div>
                                                     <div className="w-[25%] text-center">
-                                                        <span className="font-black text-stone-900 text-xl md:text-2xl">{item.average}</span>
+                                                        <span className="font-black text-stone-900 text-xl md:text-2xl">${item.average}</span>
                                                     </div>
                                                     <div className="w-[30%] text-right text-xs md:text-sm text-stone-400 tabular-nums font-bold">
-                                                        {item.date}
+                                                        ${item.date}
                                                     </div>
                                                 </div>
-                                            )) : (
-                                                <div className="text-center py-32 text-stone-400 flex flex-col items-center gap-4"><IconTrophy /><p className="text-sm font-bold">目前尚無挑戰紀錄</p></div>
-                                            )}
+                                            `) : html`
+                                                <div className="text-center py-32 text-stone-400 flex flex-col items-center gap-4"><${IconTrophy} /><p className="text-sm font-bold">目前尚無挑戰紀錄</p></div>
+                                            `}
                                         </div>
                                     </div>
-                                )}
+                                `}
                             </div>
-                        )}
+                        `}
 
-                        {/* 下載證書提示窗 */}
-                        {savedImageUrl && (
-                            <div className="modal-backdrop" onClick={() => setSavedImageUrl(null)}>
-                                <div className="bg-white p-6 md:p-8 rounded-[40px] max-w-sm w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
-                                    <button onClick={() => setSavedImageUrl(null)} className="absolute -top-12 right-0 text-white flex items-center gap-1 font-bold">關閉 <IconX /></button>
+                        ${savedImageUrl && html`
+                            <div className="modal-backdrop" onClick=${() => setSavedImageUrl(null)}>
+                                <div className="bg-white p-6 md:p-8 rounded-[40px] max-w-sm w-full shadow-2xl relative" onClick=${e => e.stopPropagation()}>
+                                    <button onClick=${() => setSavedImageUrl(null)} className="absolute -top-12 right-0 text-white flex items-center gap-1 font-bold">關閉 <${IconX} /></button>
                                     <div className="text-center mb-5">
                                         <p className="font-black text-amber-600 italic text-xl md:text-2xl tracking-widest mb-1">🎉 生成成功！</p>
                                         <p className="text-sm font-bold mt-1 text-stone-600 underline underline-offset-4 decoration-stone-300">手機用戶請「長按下方圖片」儲存</p>
                                     </div>
                                     <div className="border-4 border-stone-50 rounded-[25px] overflow-hidden bg-white shadow-inner">
-                                        <img src={savedImageUrl} alt="Certificate" className="saveable-image" />
+                                        <img src=${savedImageUrl} alt="Certificate" className="saveable-image" />
                                     </div>
-                                    <button onClick={() => setSavedImageUrl(null)} className="mt-6 w-full py-4 md:py-5 bg-stone-900 text-white rounded-[25px] font-black text-base md:text-lg shadow-lg">完成存檔</button>
+                                    <button onClick=${() => setSavedImageUrl(null)} className="mt-6 w-full py-4 md:py-5 bg-stone-900 text-white rounded-[25px] font-black text-base md:text-lg shadow-lg">完成存檔</button>
                                 </div>
                             </div>
-                        )}
+                        `}
                     </div>
                 </div>
-            );
+            `;
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
+        root.render(html`<${App} />`);
     </script>
 </body>
 </html>
